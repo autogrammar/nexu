@@ -8,6 +8,8 @@ from rich.console import Console
 from rich.table import Table
 from rich.syntax import Syntax
 
+from . import __version__
+
 from .blueprint import build_blueprint
 from .bundle import build_capsule_bundle
 from .capsule import create_capsule, list_capsules
@@ -38,8 +40,25 @@ app.add_typer(mcp_app, name="mcp")
 console = Console()
 
 
+def _version_callback(value: bool) -> None:
+    if value:
+        typer.echo(f"nexu {__version__}")
+        raise typer.Exit()
+
+
 @app.callback()
-def _main_callback() -> None:
+def _main_callback(
+    version: Annotated[
+        bool,
+        typer.Option(
+            "--version",
+            "-V",
+            callback=_version_callback,
+            is_eager=True,
+            help="Show version and exit.",
+        ),
+    ] = False,
+) -> None:
     try:
         from .autoupdate import check_for_updates
         check_for_updates("nexu")
