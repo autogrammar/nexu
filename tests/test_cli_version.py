@@ -1,5 +1,6 @@
 """Version CLI tests for nexu."""
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -21,13 +22,17 @@ def test_cli_version_flags() -> None:
 
 def test_cli_version_subprocess() -> None:
     repo_root = Path(__file__).resolve().parents[1]
+    env = dict(os.environ)
+    src_path = str(repo_root / "src")
+    existing_pythonpath = env.get("PYTHONPATH")
+    env["PYTHONPATH"] = f"{src_path}{os.pathsep}{existing_pythonpath}" if existing_pythonpath else src_path
     result = subprocess.run(
         [sys.executable, "-B", "-c", "import sys; from nexu.cli import app; sys.argv = ['nexu', '--version']; app()"],
         cwd=repo_root,
-        env={"PATH": "", "PYTHONPATH": str(repo_root / "src")},
+        env=env,
         capture_output=True,
         text=True,
         check=False,
     )
-    assert result.returncode == 0
+    assert result.returncode == 0, result.stderr
     assert result.stdout.strip() == f"nexu {__version__}"
